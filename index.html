@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>프리미엄 로또 추천기</title>
+
+<style>
+body {
+    font-family: 'Arial';
+    background: linear-gradient(135deg, #1d2b64, #f8cdda);
+    color: white;
+    text-align: center;
+    margin: 0;
+    padding: 30px;
+}
+
+h1 {
+    margin-bottom: 10px;
+}
+
+.container {
+    background: rgba(255,255,255,0.1);
+    padding: 20px;
+    border-radius: 15px;
+    max-width: 600px;
+    margin: auto;
+}
+
+button {
+    padding: 10px 15px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #222;
+    color: white;
+}
+
+button:hover {
+    background: #444;
+}
+
+.ball {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    border-radius: 50%;
+    margin: 4px;
+    font-weight: bold;
+    animation: pop 0.3s ease;
+}
+
+@keyframes pop {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+}
+
+.yellow { background: #fbc400; }
+.blue { background: #69c8f2; }
+.red { background: #ff7272; }
+.gray { background: #aaa; }
+.green { background: #7ee081; }
+
+.set {
+    margin: 15px 0;
+}
+
+input {
+    padding: 8px;
+    width: 40px;
+    margin: 3px;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 프리미엄 로또 추천기</h1>
+
+<div class="container">
+
+<p>세트 선택</p>
+<select id="setCount">
+<option value="1">1세트</option>
+<option value="3">3세트</option>
+<option value="5">5세트</option>
+</select>
+
+<br>
+
+<button onclick="generate()">번호 생성</button>
+<button onclick="save()">저장</button>
+<button onclick="load()">불러오기</button>
+<button onclick="reset()">초기화</button>
+
+<div id="result"></div>
+
+<hr>
+
+<h3>🏆 당첨 번호 입력</h3>
+<div id="winInputs"></div>
+<button onclick="check()">당첨 비교</button>
+
+<div id="checkResult"></div>
+
+</div>
+
+<script>
+function getColor(n){
+    if(n<=10) return "yellow";
+    if(n<=20) return "blue";
+    if(n<=30) return "red";
+    if(n<=40) return "gray";
+    return "green";
+}
+
+function generateSet(){
+    let arr=[];
+    while(arr.length<6){
+        let n=Math.floor(Math.random()*45)+1;
+        if(!arr.includes(n)) arr.push(n);
+    }
+    return arr.sort((a,b)=>a-b);
+}
+
+function drawSets(data){
+    const result=document.getElementById("result");
+    result.innerHTML="";
+
+    data.forEach(set=>{
+        let div=document.createElement("div");
+        div.className="set";
+
+        set.forEach(n=>{
+            let b=document.createElement("span");
+            b.className="ball "+getColor(n);
+            b.innerText=n;
+            div.appendChild(b);
+        });
+
+        result.appendChild(div);
+    });
+}
+
+function generate(){
+    let count=document.getElementById("setCount").value;
+    let sets=[];
+
+    for(let i=0;i<count;i++){
+        sets.push(generateSet());
+    }
+
+    localStorage.setItem("lotto", JSON.stringify(sets));
+    drawSets(sets);
+}
+
+function save(){
+    alert("이미 자동 저장되어 있습니다 👍");
+}
+
+function load(){
+    let data=localStorage.getItem("lotto");
+    if(data){
+        drawSets(JSON.parse(data));
+    } else {
+        alert("저장된 데이터 없음");
+    }
+}
+
+function reset(){
+    localStorage.removeItem("lotto");
+    document.getElementById("result").innerHTML="";
+    document.getElementById("checkResult").innerHTML="";
+}
+
+function createWinInputs(){
+    const div=document.getElementById("winInputs");
+    for(let i=0;i<6;i++){
+        let input=document.createElement("input");
+        input.type="number";
+        input.min=1;
+        input.max=45;
+        div.appendChild(input);
+    }
+}
+createWinInputs();
+
+function check(){
+    let inputs=document.querySelectorAll("#winInputs input");
+    let win=[];
+
+    inputs.forEach(i=>{
+        let val=parseInt(i.value);
+        if(val) win.push(val);
+    });
+
+    if(win.length!==6){
+        alert("6개 입력하세요");
+        return;
+    }
+
+    let data=JSON.parse(localStorage.getItem("lotto")||"[]");
+
+    let resultText="";
+
+    data.forEach((set,i)=>{
+        let match=set.filter(n=>win.includes(n)).length;
+        resultText+=`세트 ${i+1}: ${match}개 맞음<br>`;
+    });
+
+    document.getElementById("checkResult").innerHTML=resultText;
+}
+</script>
+
+</body>
+</html>
